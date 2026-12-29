@@ -1,6 +1,7 @@
 import { animate, useReducedMotion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import type { Overview } from '../api/types'
+import { AiTeaser, type AiState } from './AiTeaser'
 import { DataTable, type Column } from './DataTable'
 import { Section } from './Section'
 import { priorityTone } from './tones'
@@ -47,7 +48,15 @@ function CountUp({ value }: { value: number }) {
   )
 }
 
-export function OverviewSection({ data }: { data: Overview }) {
+export function OverviewSection({
+  data,
+  aiState,
+  onGoToAi,
+}: {
+  data: Overview
+  aiState: AiState
+  onGoToAi: () => void
+}) {
   const { metrics, signal } = data
   const figures: [string, number][] = [
     ['Total incidents', metrics.total],
@@ -70,6 +79,8 @@ export function OverviewSection({ data }: { data: Overview }) {
           </div>
         ))}
       </dl>
+
+      <AiTeaser state={aiState} onGo={onGoToAi} />
 
       <div className="signal">
         <h3 className="heading-3">Initial rule-based signal</h3>

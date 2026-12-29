@@ -209,7 +209,8 @@
   .sheet-butter {
     background: var(--butter);
   }
-  .sheet-cobalt {
+  .sheet-cobalt,
+  .ai-teaser {
     --focus: #ffc62e;
     --beam: #4f60ff;
     --beam-busy: #ffc62e;
@@ -519,10 +520,54 @@
 
   /* Data */
   .signal {
-    margin-top: 64px;
+    margin-top: 24px;
     padding: clamp(24px, 3.4vw, 48px);
     border-radius: 32px;
     background: var(--panel);
+  }
+  .ai-teaser {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    margin-top: clamp(32px, 3.4vw, 48px);
+    padding: 28px 24px 124px;
+    border-radius: 32px;
+    overflow: clip;
+  }
+  .ai-teaser .blip {
+    --beam-busy: #4f60ff; /* it sweeps behind white text */
+  }
+  .ai-teaser > :not(.blip) {
+    position: relative;
+    z-index: 1;
+  }
+  .ai-teaser-blip {
+    position: absolute;
+    right: 20px;
+    bottom: -38px;
+    width: 160px;
+  }
+  @media (min-width: 900px) {
+    .ai-teaser {
+      flex-direction: row;
+      align-items: center;
+      gap: 32px;
+      padding: 30px 40px 30px 268px;
+    }
+    .ai-teaser-blip {
+      right: auto;
+      left: 40px;
+      bottom: -30px;
+      width: 186px;
+    }
+    .ai-teaser .button {
+      flex: none;
+    }
+  }
+  .ai-teaser-arrow {
+    animation: nudge 1.3s ease-in-out infinite;
   }
   .search {
     display: flex;
@@ -728,7 +773,8 @@
   .blip-leds {
     fill: #fff;
   }
-  .sheet-cobalt .blip-leds {
+  .sheet-cobalt .blip-leds,
+  .ai-teaser .blip-leds {
     fill: #12103a;
   }
   .notice .blip-leds {
@@ -788,6 +834,11 @@
   }
 }
 
+@keyframes nudge {
+  50% {
+    transform: translateY(5px);
+  }
+}
 @keyframes arrive {
   from {
     transform: translateY(140px);

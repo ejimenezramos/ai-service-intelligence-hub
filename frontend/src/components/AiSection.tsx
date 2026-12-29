@@ -67,7 +67,12 @@ export function AiSection({
           {running ? (
             <Waiting progress={progress} />
           ) : (
-            <button type="button" className="button button-signal mt-8" onClick={onGenerate}>
+            <button
+              id="generate-insights"
+              type="button"
+              className="button button-signal mt-8"
+              onClick={onGenerate}
+            >
               <Sparkles aria-hidden size={24} />
               {done ? 'Generate again' : 'Generate insights'}
             </button>

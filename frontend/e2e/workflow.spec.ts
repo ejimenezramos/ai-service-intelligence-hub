@@ -176,3 +176,18 @@ test('light by default; the choice is remembered', async ({ page }) => {
   await page.reload()
   await expect(html).toHaveAttribute('data-theme', 'dark')
 })
+
+test('the overview leads to the AI analysis and then to its results', async ({ page }) => {
+  await page.goto('/')
+  await openDemo(page)
+  await mockInsights(page, 'gemini')
+  await page.getByRole('button', { name: 'Go to AI analysis' }).click()
+  const generate = page.getByRole('button', { name: 'Generate insights' })
+  await expect(generate).toBeFocused()
+  await expect(generate).toBeInViewport({ ratio: 1 })
+  await generate.click()
+  await expect(page.locator('#communications')).toBeInViewport()
+  await page.getByRole('link', { name: 'Overview' }).click()
+  await page.getByRole('button', { name: 'Go to the drafts' }).click()
+  await expect(page.getByRole('heading', { name: 'Communication assistant' })).toBeFocused()
+})

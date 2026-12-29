@@ -24,6 +24,19 @@ function goTo(id: string) {
   if (section) window.scrollTo({ top: section.offsetTop - 24 })
 }
 
+/** Take the reader to the button that starts the AI analysis, and make it wave. */
+function goToGenerate() {
+  goTo('ai-analysis')
+  const button = document.getElementById('generate-insights')
+  if (!button) return
+  button.focus({ preventScroll: true })
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  button.animate(
+    { transform: ['none', 'scale(1.1) rotate(-2deg)', 'scale(1.1) rotate(2deg)', 'none'] },
+    { duration: 450, delay: 700, iterations: 2, easing: 'ease-in-out' },
+  )
+}
+
 export default function App() {
   const { theme, toggle } = useTheme()
 
@@ -122,7 +135,11 @@ export default function App() {
         />
         {overview && (
           <>
-            <OverviewSection data={overview} />
+            <OverviewSection
+              data={overview}
+              aiState={running ? 'running' : insights ? 'done' : 'ready'}
+              onGoToAi={insights ? () => goTo('communications') : goToGenerate}
+            />
             <WorkspaceSection data={overview} />
             <AiSection
               running={running}

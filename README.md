@@ -17,7 +17,7 @@ Upload a ServiceNow-like incident export and the app finds the patterns, ranks t
 ## What It Does
 
 1. **Input data**: CSV, XLSX or XLS, by drag and drop or file picker. Three synthetic datasets can be opened with one click or downloaded.
-2. **Operational overview**: total, open, critical/high, reopened, recurring and P1-candidate incidents, a rule-based recommendation and a preview of the enriched file.
+2. **Operational overview**: total, open, critical/high, reopened, recurring and P1-candidate incidents, a rule-based recommendation and a preview of the enriched file. A call to action leads straight to the AI analysis.
 3. **Incident workspace**: recurring patterns, backlog ranked by value/effort, four charts and leadership guidance. Tables can be sorted, searched and exported to CSV.
 4. **AI analysis**: Gemini first, Hugging Face if Gemini fails, built-in rules if both do. The page reports each step live.
 5. **Communication assistant**: two email drafts (Gmail, Outlook, mail app on phones) and two call suggestions (Google Calendar, Outlook/Teams with an `.ics` file).
