@@ -178,6 +178,8 @@ def create_app(static_dir: str | None = None) -> FastAPI:
             response.headers["Content-Security-Policy"] = CSP
         if request.url.path.startswith("/assets/"):  # file names carry a content hash
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:  # ask the server first, so a new deployment shows at once
+            response.headers.setdefault("Cache-Control", "no-cache")
         return response
 
     app.include_router(router)

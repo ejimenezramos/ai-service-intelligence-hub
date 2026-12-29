@@ -283,3 +283,12 @@ def test_security_headers_and_unexpected_errors(client, monkeypatch):
     failure = upload(client)
     assert failure.status_code == 500
     assert "secret detail" not in failure.text
+
+
+def test_a_new_deployment_shows_at_once(tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("page")
+    (tmp_path / "assets" / "app-hash.js").write_text("code")
+    client = TestClient(create_app(static_dir=str(tmp_path)))
+    assert client.get("/").headers["Cache-Control"] == "no-cache"
+    assert "immutable" in client.get("/assets/app-hash.js").headers["Cache-Control"]
