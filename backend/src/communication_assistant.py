@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import hashlib
 import re
+from datetime import UTC, datetime, timedelta
 from urllib.parse import quote, urlencode
 
 import pandas as pd
-
 
 STAKEHOLDER_PROFILES = [
     {
@@ -91,7 +90,9 @@ def _impact_summary_from_row(row: pd.Series | None) -> str:
     service = str(row.get("service", "impacted service"))
     recurrence = str(row.get("recurrence_type", ""))
     incident_id = str(row.get("incident_id", ""))
-    recurrence_note = "Recurring signal" if "recurring" in recurrence.lower() else "Single incident signal"
+    recurrence_note = (
+        "Recurring signal" if "recurring" in recurrence.lower() else "Single incident signal"
+    )
     return f"{priority} priority | {impact} impact | {service} | {recurrence_note} | {incident_id}"
 
 
@@ -162,7 +163,9 @@ def _build_context(enriched_df: pd.DataFrame, ai_result: dict, ai_mode: str) -> 
         "assignment_groups": assignment_groups,
         "assigned_people": assigned_people,
         "executive_summary": ai_result.get("executive_summary", "No executive summary returned."),
-        "leadership_actions": leadership_actions if isinstance(leadership_actions, list) else [str(leadership_actions)],
+        "leadership_actions": leadership_actions
+        if isinstance(leadership_actions, list)
+        else [str(leadership_actions)],
         "stakeholder_message": ai_result.get("stakeholder_message", ""),
     }
 
@@ -315,7 +318,9 @@ def _emails_from_ai_suggestions(
                 recipients=recipients,
                 rationale=str(suggestion.get("rationale", "")),
                 stakeholder_summary=_summarize_recipients(recipients),
-                impact_summary=str(suggestion.get("rationale", "Based on AI-prioritized incident impact"))[:180],
+                impact_summary=str(
+                    suggestion.get("rationale", "Based on AI-prioritized incident impact")
+                )[:180],
             )
         )
 
@@ -333,8 +338,11 @@ def generate_all_emails(enriched_df: pd.DataFrame, ai_result: dict, ai_mode: str
 
     for index, profile in enumerate(STAKEHOLDER_PROFILES):
         row = top_rows.iloc[index] if index < len(top_rows) else None
-        service = str(row.get("service", context["primary_service"])) if row is not None else context["primary_service"]
-        incident_id = str(row.get("incident_id", "")) if row is not None else ""
+        service = (
+            str(row.get("service", context["primary_service"]))
+            if row is not None
+            else context["primary_service"]
+        )
         recipients = _stakeholder_emails_for_row(row) if row is not None else []
         subject = f"Incident improvement follow-up: {service}"
         body = _build_email_body(profile, context, row)
@@ -361,7 +369,7 @@ def _calendar_dates() -> str:
 
 
 def _calendar_time_range() -> tuple[datetime, datetime]:
-    start_time = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    start_time = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
     start_time = start_time + timedelta(days=1, hours=1)
     return start_time, start_time + timedelta(minutes=45)
 
@@ -429,7 +437,7 @@ def _ics_calendar_link(title: str, description: str, attendees: list[str]) -> tu
         "METHOD:PUBLISH\r\n"
         "BEGIN:VEVENT\r\n"
         f"UID:{uid}@ai-service-intelligence-hub\r\n"
-        f"DTSTAMP:{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}\r\n"
+        f"DTSTAMP:{datetime.now(UTC):%Y%m%dT%H%M%SZ}\r\n"
         f"DTSTART:{start_time:%Y%m%dT%H%M%SZ}\r\n"
         f"DTEND:{end_time:%Y%m%dT%H%M%SZ}\r\n"
         f"SUMMARY:{_ics_escape(title)}\r\n"
@@ -555,7 +563,9 @@ def _calls_from_ai_suggestions(ai_result: dict, context: dict) -> list[dict]:
                 ),
                 "purpose": purpose,
                 "calendar_link": _google_calendar_link(title, description, attendee_emails),
-                "outlook_calendar_link": _outlook_calendar_link(title, description, attendee_emails),
+                "outlook_calendar_link": _outlook_calendar_link(
+                    title, description, attendee_emails
+                ),
                 "ics_link": ics_link,
                 "ics_filename": ics_filename,
             }
@@ -564,7 +574,9 @@ def _calls_from_ai_suggestions(ai_result: dict, context: dict) -> list[dict]:
     return calls
 
 
-def generate_call_suggestions(enriched_df: pd.DataFrame, ai_result: dict, ai_mode: str) -> list[dict]:
+def generate_call_suggestions(
+    enriched_df: pd.DataFrame, ai_result: dict, ai_mode: str
+) -> list[dict]:
     context = _build_context(enriched_df, ai_result, ai_mode)
     ai_calls = _calls_from_ai_suggestions(ai_result, context)
     if ai_calls:
@@ -602,7 +614,9 @@ def generate_call_suggestions(enriched_df: pd.DataFrame, ai_result: dict, ai_mod
             context,
             suggested_stakeholders,
         )
-        attendee_emails = [stakeholder for stakeholder in suggested_stakeholders if "@" in stakeholder]
+        attendee_emails = [
+            stakeholder for stakeholder in suggested_stakeholders if "@" in stakeholder
+        ]
         ics_link, ics_filename = _ics_calendar_link(
             suggestion["title"], description, attendee_emails
         )
@@ -613,7 +627,9 @@ def generate_call_suggestions(enriched_df: pd.DataFrame, ai_result: dict, ai_mod
                 "stakeholders": ", ".join(suggested_stakeholders),
                 "stakeholder_summary": _summarize_recipients(stakeholder_emails[:6]),
                 "purpose": suggestion["purpose"],
-                "calendar_link": _google_calendar_link(suggestion["title"], description, attendee_emails),
+                "calendar_link": _google_calendar_link(
+                    suggestion["title"], description, attendee_emails
+                ),
                 "outlook_calendar_link": _outlook_calendar_link(
                     suggestion["title"], description, attendee_emails
                 ),

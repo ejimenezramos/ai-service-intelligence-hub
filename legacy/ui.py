@@ -4,8 +4,8 @@ from html import escape
 import streamlit as st
 
 
-TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
-ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 
 def load_css() -> None:

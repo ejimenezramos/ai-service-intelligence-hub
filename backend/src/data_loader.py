@@ -4,7 +4,6 @@ from zipfile import BadZipFile
 
 import pandas as pd
 
-
 REQUIRED_COLUMNS = [
     "incident_id",
     "opened_at",
@@ -21,6 +20,15 @@ REQUIRED_COLUMNS = [
 _COLUMN_ALIASES = {
     "prioritu": "priority",
 }
+
+
+class IncidentFileError(ValueError):
+    """The export cannot be analyzed; `code` lets the interface explain why."""
+
+    def __init__(self, code: str, message: str, columns: list[str] | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.columns = columns or []
 
 
 def normalize_column_name(column: object) -> str:
@@ -72,18 +80,30 @@ def load_incidents(file) -> pd.DataFrame:
             file.seek(0)
             df = pd.read_csv(file)
     else:
-        raise ValueError("Unsupported file format. Please upload a CSV or Excel file.")
+        raise IncidentFileError(
+            "unsupported_format", "Unsupported file format. Please upload a CSV or Excel file."
+        )
 
     df = recover_mobile_csv_workbook(df)
     df.columns = [normalize_column_name(column) for column in df.columns]
     missing_columns = [col for col in REQUIRED_COLUMNS if col not in df.columns]
     if missing_columns:
-        raise ValueError(f"Missing required columns: {', '.join(missing_columns)}")
+        raise IncidentFileError(
+            "missing_columns",
+            f"Missing required columns: {', '.join(missing_columns)}",
+            missing_columns,
+        )
 
     df["opened_at"] = pd.to_datetime(df["opened_at"], errors="coerce")
 
     if "closed_at" in df.columns:
         df["closed_at"] = pd.to_datetime(df["closed_at"], errors="coerce")
+
+    if "reopened_count" in df.columns:
+        # Blank or text cells would otherwise break the scoring rules.
+        df["reopened_count"] = (
+            pd.to_numeric(df["reopened_count"], errors="coerce").fillna(0).astype(int)
+        )
 
     return df
 

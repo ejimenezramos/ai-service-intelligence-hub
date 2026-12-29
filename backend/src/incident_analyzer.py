@@ -1,7 +1,7 @@
 import pandas as pd
 
-from src.prioritization import add_priority_scores
 from src.executive_summary import build_rule_based_summary
+from src.prioritization import add_priority_scores
 
 
 def classify_recurrence(row: pd.Series) -> str:
@@ -9,8 +9,14 @@ def classify_recurrence(row: pd.Series) -> str:
     reopened = int(row.get("reopened_count", 0) or 0)
 
     recurrence_keywords = [
-        "again", "repeated", "intermittent", "continues",
-        "similar", "recurring", "delayed again", "failed again"
+        "again",
+        "repeated",
+        "intermittent",
+        "continues",
+        "similar",
+        "recurring",
+        "delayed again",
+        "failed again",
     ]
 
     if reopened > 0 or any(word in text for word in recurrence_keywords):
@@ -110,7 +116,9 @@ def suggest_action(row: pd.Series) -> str:
     if "monitoring" in root_cause:
         return "Review alert rules, ownership and monitoring coverage for failed jobs and degraded services."
 
-    return "Clarify ownership, collect technical evidence and define a follow-up improvement action."
+    return (
+        "Clarify ownership, collect technical evidence and define a follow-up improvement action."
+    )
 
 
 def enrich_incidents(df: pd.DataFrame) -> pd.DataFrame:

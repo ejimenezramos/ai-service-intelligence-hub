@@ -1,11 +1,15 @@
 import hashlib
 import logging
+import sys
 import time
 from pathlib import Path
 
 import plotly.express as px
 import streamlit as st
 import streamlit.components.v1 as components
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent / "backend"
+sys.path.insert(0, str(BACKEND_DIR))
 
 from src.ai_engine import (
     AIQuotaExceededError,
@@ -17,7 +21,7 @@ from src.communication_assistant import generate_all_emails, generate_call_sugge
 from src.data_loader import calculate_basic_metrics, load_incidents
 from src.executive_summary import build_fallback_ai_decision, build_rule_based_summary
 from src.incident_analyzer import enrich_incidents, get_pattern_summary
-from src.ui import escape_html, load_css, load_template, render_ai_card_grid, render_template
+from ui import escape_html, load_css, load_template, render_ai_card_grid, render_template
 
 #START
 logger = logging.getLogger(__name__)
@@ -88,7 +92,7 @@ PRIORITY_COLORS = {
     "Low": "#8FD14F",
 }
 BACKLOG_COLORS = ["#215BFF", "#00A6A6", "#8FD14F", "#FFB020", "#6E6EF6", "#FF5A5F"]
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = BACKEND_DIR / "data"
 DEMO_DATASETS = [
     {
         "path": DATA_DIR / "sample_incidents_org1.csv",

@@ -10,3 +10,7 @@ __pycache__/
 *.log
 .DS_Store
 .streamlit/secrets.toml
+node_modules/
+frontend/dist/
+test-results/
+playwright-report/

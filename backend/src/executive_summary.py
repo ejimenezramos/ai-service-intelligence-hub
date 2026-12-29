@@ -28,6 +28,8 @@ def build_rule_based_summary(df: pd.DataFrame) -> dict:
             f"and improving service stability."
         ),
     }
+
+
 def build_fallback_ai_decision(df: pd.DataFrame) -> dict:
     summary = build_rule_based_summary(df)
 
@@ -44,10 +46,9 @@ def build_fallback_ai_decision(df: pd.DataFrame) -> dict:
         for _, row in top_patterns.iterrows()
     ]
 
-    backlog_items = (
-        df.sort_values(by=["value_effort_ratio", "value_score"], ascending=[False, False])
-        .head(3)
-    )
+    backlog_items = df.sort_values(
+        by=["value_effort_ratio", "value_score"], ascending=[False, False]
+    ).head(3)
 
     backlog_priorities = [
         f"{row['incident_id']} - {row['service']}: prioritize due to {row['estimated_impact']} impact and {row['estimated_effort']} effort."

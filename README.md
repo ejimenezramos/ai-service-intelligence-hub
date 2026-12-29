@@ -1,20 +1,27 @@
-# AI Service Intelligence Hub - Demo live : https://ai-service-intelligence-hub.up.railway.app/
+**Live app: https://ai-service-intelligence-hub.up.railway.app/**
+
+# AI Service Intelligence Hub
+
+[![CI](https://github.com/ejimenezramos/ai-service-intelligence-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/ejimenezramos/ai-service-intelligence-hub/actions/workflows/ci.yml)
 
 **AI-powered operational intelligence for enterprise incident analysis, executive-ready insights, and stakeholder-aware communication workflows.**
 
-AI Service Intelligence Hub is a production-oriented SaaS MVP that transforms ServiceNow-like incident exports into business-relevant intelligence. It combines deterministic incident analytics with generative AI orchestration to help technology leaders identify recurring issues, prioritize backlog opportunities, and communicate operational risk with clarity.
+Upload a ServiceNow-like incident export and the app finds the patterns, ranks the backlog, writes a decision brief with AI and drafts the emails and calls that follow. Everything that can be calculated is calculated with explainable rules; AI is used only for the writing, and the app still answers when no AI provider does.
 
-The project is designed as an enterprise AI portfolio product: practical enough to demo, structured enough to extend, and polished enough to represent senior engineering judgment across product, UX, data, and AI architecture.
+![Home page](docs/screenshots/home-light.png)
+
+| Operational overview | Visual insights |
+| --- | --- |
+| ![Operational overview](docs/screenshots/overview.png) | ![Visual insights](docs/screenshots/visual-insights.png) |
 
 ## What It Does
 
-The application ingests CSV or Excel incident exports and turns operational noise into decision-ready insight:
-
-- Detects recurring incident patterns, impacted services, probable root causes, and backlog candidates.
-- Builds an operational overview with incident volume, open workload, high-priority exposure, recurrence, and P1 candidates.
-- Generates executive summaries, leadership actions, backlog recommendations, and stakeholder messages.
-- Provides a Communication Assistant for email and call suggestions tailored to the incident context.
-- Supports multiple AI providers with graceful fallback to backend-generated intelligence when external providers are unavailable.
+1. **Input data**: CSV, XLSX or XLS, by drag and drop or file picker. Three synthetic datasets can be opened with one click or downloaded.
+2. **Operational overview**: total, open, critical/high, reopened, recurring and P1-candidate incidents, a rule-based recommendation and a preview of the enriched file.
+3. **Incident workspace**: recurring patterns, backlog ranked by value/effort, four charts and leadership guidance. Tables can be sorted, searched and exported to CSV.
+4. **AI analysis**: Gemini first, Hugging Face if Gemini fails, built-in rules if both do. The page reports each step live.
+5. **Communication assistant**: two email drafts (Gmail, Outlook, mail app on phones) and two call suggestions (Google Calendar, Outlook/Teams with an `.ics` file).
+6. **Decision brief**: executive summary, key patterns, backlog priorities, probable root causes, leadership actions and a stakeholder message. The title always says who wrote it.
 
 ## Problem Space
 
@@ -28,48 +35,38 @@ Enterprise service teams often manage incident data that contains strong signals
 
 This MVP demonstrates how an AI-native operations hub can bridge incident management, leadership communication, and continuous improvement.
 
-## Core Capabilities
-
-- **AI Incident Analysis**: Converts enriched incident data into structured executive-ready summaries.
-- **Operational Overview**: Highlights workload, recurrence, priority, reopened issues, and business-critical exposure.
-- **Root Cause Insights**: Infers probable causes using deterministic rules before AI summarization.
-- **Backlog Prioritization**: Scores incidents by value, impact, recurrence, and estimated effort.
-- **Communication Assistant**: Produces stakeholder-aware email and call suggestions based on business context.
-- **Multi-organization Demo Datasets**: Includes Retail, Healthcare, and B2B SaaS scenarios to showcase domain-aware outputs.
-- **Resilient AI Orchestration**: Uses Gemini first, Hugging Face as an alternative provider, and backend fallback as the final reliability layer.
-- **Responsive SaaS UX**: Includes a polished Streamlit interface, dark mode, guided scroll behavior, and enterprise-style visual hierarchy.
-
-## AI Architecture
-
-The AI layer is intentionally designed for reliability rather than a single-provider happy path.
+## Architecture
 
 ```text
-Uploaded CSV/XLSX
-      |
-      v
-Data validation and enrichment
-      |
-      v
-Deterministic metrics, recurrence, root cause, backlog scoring
-      |
-      v
-Prompt context compaction
-      |
-      v
-Gemini primary analysis
-      |
-      +--> Hugging Face fallback
-              |
-              +--> Backend-generated decision brief
+Browser (React + TypeScript)
+   |  the export travels with each request; nothing is stored on the server
+   v
+FastAPI  /api/incidents/overview   validation, enrichment, scoring (pandas)
+         /api/incidents/insights   progress and result, streamed line by line
+   |
+   +--> Gemini --(fails)--> Hugging Face --(fails)--> built-in decision brief
 ```
+
+FastAPI also serves the compiled interface, so production is one Docker image and one Railway service.
 
 ### Provider Strategy
 
-- **Primary provider**: Gemini via `google-genai`
-- **Alternative provider**: Hugging Face Inference / Router
-- **Final fallback**: Rule-based backend summary generated locally
+| Order | Provider | Used when |
+| --- | --- | --- |
+| 1 | Gemini, through `google-genai` | Always tried first. Retried once when it is overloaded or answers with invalid JSON |
+| 2 | Hugging Face router, up to several models | Gemini reports quota, availability, access, request or format problems |
+| 3 | Rules in `executive_summary.py` | Both providers failed |
 
-The app classifies provider failures into quota, availability, authentication, model support, request, and parsing categories. User-facing messaging stays non-technical while terminal logs retain enough diagnostic detail for development and production troubleshooting.
+### Errors People Can Read
+
+The backend classifies every failure and the interface explains it with a light title, the facts and the next step. Provider details stay in the logs.
+
+| Situation | What the user reads |
+| --- | --- |
+| Required columns are missing | "8 columns called in sick", with the list of columns |
+| The file has no rows | "Zero incidents. Congratulations?" |
+| Gemini has no quota left | "Gemini has used up its quota", and that Hugging Face wrote the analysis |
+| No provider answers | "Both AIs are off duty", and that the built-in rules wrote the brief |
 
 ### Prompt Strategy
 
@@ -84,9 +81,18 @@ The system sends compact operational context rather than full raw exports. It pr
 
 This keeps AI usage practical for free-tier development while preserving useful business analysis.
 
+### Privacy and Abuse Protection
+
+- API keys exist only as environment variables on the server.
+- Uploaded files are processed in memory and are not saved.
+- Files are limited to 10 MB. AI requests are limited per visitor and per day.
+- Responses carry a Content Security Policy and other security headers. CSV exports neutralize spreadsheet formulas.
+
+A prioritized sample of the incidents is sent to the AI provider, so do not upload confidential data to the public demo.
+
 ## Demo Datasets
 
-The repository includes three curated sample datasets under `data/`:
+The repository includes three curated sample datasets under `backend/data/`:
 
 | Dataset | Format | Scenario | Analysis Signal |
 | --- | --- | --- | --- |
@@ -96,113 +102,111 @@ The repository includes three curated sample datasets under `data/`:
 
 Each dataset keeps the same schema so the parser, dashboards, AI analysis, and Communication Assistant work consistently across industries.
 
-## Try the Demo Data
-
-If you want to test the application without preparing your own incident export, use one of the sample files included in the repository:
-
-1. Clone or download this repository.
-2. Start the app locally with `streamlit run app.py`, or open the deployed version if one is provided.
-3. In the upload area, select one of the files from the `data/` folder:
-   - `data/sample_incidents_org1.csv` for a Retail / E-commerce incident scenario.
-   - `data/sample_incidents_org2.xlsx` for a Healthcare / Hospital incident scenario.
-   - `data/sample_incidents_org3.csv` for a B2B SaaS Platform incident scenario.
-4. Review the generated Operational Overview, Incident Workspace, AI Analysis, Backlog Priorities, and Communication Assistant outputs.
-
-The demo files are intentionally small and synthetic. They are designed to show the product workflow, recurring incident detection, business impact summarization, AI-generated leadership actions, stakeholder email drafts, and suggested follow-up calls.
-
-You can also upload your own CSV or Excel export as long as it follows the same schema described in `data/README.md`.
+You can also upload your own export if it has the columns described in [`backend/data/README.md`](backend/data/README.md).
 
 ## Technical Stack
 
-- **Python** for backend logic and AI orchestration
-- **Streamlit** for the interactive SaaS MVP interface
-- **Pandas** for ingestion, validation, enrichment, and tabular analysis
-- **Plotly** for operational visualizations
-- **Google GenAI SDK** for Gemini integration
-- **Hugging Face Inference** for alternative AI generation
-- **HTML/CSS templates** for a more product-oriented Streamlit experience
-- **python-dotenv** for local environment configuration
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Motion |
+| Backend | Python 3.13, FastAPI, Uvicorn, pandas, openpyxl |
+| AI | Gemini (Google GenAI SDK), Hugging Face Inference router |
+| Quality | pytest, Ruff, Vitest, Testing Library, Oxlint, Playwright, axe-core |
+| Delivery | Docker, GitHub Actions, Railway |
+
+## Design
+
+The interface has its own visual language: signal yellow, cobalt and raspberry, oversized Sofia Sans Extra Condensed headlines, and Blip, a siren that watches the pointer while idle, spins during the analysis and sweats when something fails.
+
+- Light theme by default; dark theme on request, remembered in the browser.
+- WCAG 2.2 AA is the target. axe-core checks both themes at 1440, 820, 390 and 320 px on every push. Automated checks do not replace a manual audit.
+- Animations stop when the system asks for reduced motion. Chart colors were checked for color blindness and every value is also written.
 
 ## Project Structure
 
 ```text
 .
-├── app.py                      # Streamlit application entry point
-├── assets/
-│   └── styles.css              # SaaS UI styling and theme system
-├── data/                       # Demo incident datasets
-├── prompts/
-│   └── executive_summary_prompt.txt
-├── src/
-│   ├── ai_engine.py            # Gemini, Hugging Face, fallback parsing, provider diagnostics
-│   ├── communication_assistant.py
-│   ├── data_loader.py
-│   ├── executive_summary.py
-│   ├── incident_analyzer.py
-│   ├── prioritization.py
-│   └── ui.py
-├── templates/                  # Reusable HTML snippets for Streamlit rendering
-├── requirements.txt
-├── Procfile
-└── README.md
+├── backend/
+│   ├── api/            # FastAPI: endpoints, provider chain, limits
+│   ├── src/            # Analysis rules, AI engine, communication drafts
+│   ├── prompts/        # Prompt template
+│   ├── data/           # Demo incident datasets
+│   └── tests/          # pytest
+├── frontend/
+│   ├── src/            # React + TypeScript interface
+│   └── e2e/            # Playwright and axe-core
+├── legacy/             # First version of the interface, in Streamlit
+├── .github/workflows/  # CI
+└── Dockerfile
 ```
 
 ## Running Locally
 
-### 1. Create a virtual environment
+Requirements: Python 3.11+ and Node.js 22+.
 
-```powershell
+```bash
+# Terminal 1: API on http://127.0.0.1:8000 (docs in /api/docs)
+cp .env.example .env          # add your keys; without them the built-in rules answer
+cd backend
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+source .venv/bin/activate     # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+uvicorn api.main:app --reload
+
+# Terminal 2: interface on http://localhost:5173
+cd frontend
+npm install
+npm run dev
 ```
 
-### 2. Install dependencies
+Or the production image:
 
-```powershell
-pip install -r requirements.txt
+```bash
+docker build -t intelligence-hub .
+docker run --env-file .env -p 8000:8000 intelligence-hub
 ```
 
-### 3. Configure environment variables
+### Environment Variables
 
-Create a local `.env` file from `.env.example`:
+| Variable | Purpose |
+| --- | --- |
+| `INTELLIGENCE_HUB_GEMINI_API_KEY` | Gemini key (`GEMINI_API_KEY_2` still works) |
+| `INTELLIGENCE_HUB_GEMINI_MODEL` | Gemini model, `gemini-2.5-flash-lite` by default |
+| `INTELLIGENCE_HUB_HF_TOKEN` | Hugging Face token |
+| `INTELLIGENCE_HUB_HF_MODEL` | Main Hugging Face model |
+| `INTELLIGENCE_HUB_HF_FALLBACK_MODELS` | Other models to try, separated by commas |
+| `AI_REQUESTS_PER_10_MINUTES`, `AI_REQUESTS_PER_DAY` | Limits per visitor (10) and in total (300) |
+| `TRUSTED_IP_HEADER` | Header with the visitor's address. `x-real-ip` on Railway |
 
-```env
-INTELLIGENCE_HUB_GEMINI_API_KEY=
-INTELLIGENCE_HUB_GEMINI_MODEL=gemini-2.5-flash-lite
-INTELLIGENCE_HUB_HF_TOKEN=
-INTELLIGENCE_HUB_HF_MODEL=meta-llama/Llama-3.1-8B-Instruct:novita
-INTELLIGENCE_HUB_HF_FALLBACK_MODELS=meta-llama/Llama-3.1-8B-Instruct:novita,deepseek-ai/DeepSeek-V4-Flash:novita,google/gemma-4-31B-it:novita
+## Tests
+
+```bash
+cd backend && ruff check . && pytest
+cd frontend && npm run typecheck && npm run lint && npm test
+cd frontend && npx playwright install chromium && npm run test:e2e
 ```
 
-For backwards compatibility, the application still accepts `GEMINI_API_KEY_2` and the previous Hugging Face variable names, but the project-specific names above are recommended for a professional deployment.
+The backend tests pin the results of the three demo datasets to those of the original Streamlit version, so the redesign cannot change the analysis. The browser tests run the real API with the real interface.
 
-### 4. Launch the app
+## CI/CD
 
-```powershell
-streamlit run app.py
+Every push to `main` and every pull request runs [`ci.yml`](.github/workflows/ci.yml):
+
+1. **Backend**: Ruff and pytest.
+2. **Frontend**: type check, Oxlint, Vitest and production build.
+3. **Browser**: complete workflow and accessibility with Playwright.
+4. **Docker**: builds the image, starts it and analyzes a demo file.
+
+Railway is connected to `main`, waits for the checks and then deploys. If one fails, the current version stays online.
+
+## First Version
+
+The project started as a Streamlit app, kept in [`legacy/`](legacy). It shares the analysis code in `backend/src`:
+
+```bash
+pip install -r legacy/requirements.txt
+streamlit run legacy/app.py
 ```
-
-Then upload one of the demo files from `data/`, or use your own CSV/XLSX file with the same columns.
-
-## Deployment Notes
-
-The included `Procfile` supports Railway-style deployment:
-
-```text
-web: streamlit run app.py --server.address=0.0.0.0 --server.port=$PORT --server.headless=true
-```
-
-In production, configure provider tokens as platform environment variables. Do not commit `.env`, Streamlit secrets, provider tokens, or personal credentials.
-
-## Screenshots
-
-Screenshots can be added under a future `docs/screenshots/` folder:
-
-- Landing / Hero experience
-- Upload and Operational Overview
-- Incident Workspace
-- AI Analysis and Communication Assistant
-- Dark mode
 
 ## Roadmap
 
