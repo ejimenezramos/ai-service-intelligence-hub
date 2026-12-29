@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import re
 from datetime import UTC, datetime, timedelta
+from textwrap import shorten
 from urllib.parse import quote, urlencode
 
 import pandas as pd
@@ -318,9 +319,11 @@ def _emails_from_ai_suggestions(
                 recipients=recipients,
                 rationale=str(suggestion.get("rationale", "")),
                 stakeholder_summary=_summarize_recipients(recipients),
-                impact_summary=str(
-                    suggestion.get("rationale", "Based on AI-prioritized incident impact")
-                )[:180],
+                impact_summary=shorten(
+                    str(suggestion.get("rationale", "Based on AI-prioritized incident impact")),
+                    width=180,
+                    placeholder="…",
+                ),
             )
         )
 

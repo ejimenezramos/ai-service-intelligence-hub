@@ -241,6 +241,15 @@ def test_draft_and_calendar_links(client):
     assert call["ics_filename"].endswith(".ics")
 
 
+def test_long_impact_text_is_cut_between_words(client, monkeypatch):
+    email = {**BRIEF["email_suggestions"][0], "rationale": "impact " * 60}
+    brief = {**BRIEF, "email_suggestions": [email]}
+    monkeypatch.setattr(ai_engine, "generate_ai_decision_layer", lambda df: brief)
+    summary = insights(client)[-1]["insights"]["emails"][0]["impact_summary"]
+    assert len(summary) <= 180
+    assert summary.endswith("impact…")
+
+
 def test_ai_requests_are_limited_per_client(monkeypatch):
     monkeypatch.setenv("AI_REQUESTS_PER_10_MINUTES", "1")
     monkeypatch.setattr(ai_engine, "generate_ai_decision_layer", lambda df: BRIEF)
